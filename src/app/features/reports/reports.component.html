@@ -1,0 +1,148 @@
+<div class="page-content">
+  <div class="reports-toolbar">
+    <div class="tab-switch" role="tablist" aria-label="Report type">
+      @for (t of tabs; track t.id) {
+        <button type="button" role="tab" [attr.aria-selected]="tab() === t.id" [class.active]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
+      }
+    </div>
+    <div class="report-actions">
+      @if (tab() === 'budgets' || tab() === 'savings') { <app-month-picker /> }
+      @else {
+        <label class="filter-button select">
+          <app-icon name="calendar" /><span class="sr-only">Report range</span>
+          <select [value]="months()" (change)="setMonths($event)">
+            <option value="3">Last 3 months</option>
+            <option value="6">Last 6 months</option>
+            <option value="12">Last 12 months</option>
+          </select>
+        </label>
+      }
+      <button type="button" class="filter-button" (click)="exportCsv()"><app-icon name="download" />CSV</button>
+      <button type="button" class="filter-button" (click)="print()"><app-icon name="print" />Print / PDF</button>
+    </div>
+  </div>
+
+  @if (!hasData()) {
+    <div class="card"><app-empty-state icon="report" title="No data to report yet" text="Add transactions, budgets or goals and your reports will appear here." /></div>
+  } @else {
+    @if (tab() === 'overview' || tab() === 'cashflow') {
+      <div class="stats-grid three">
+        <app-stat-card label="Net income" [value]="(summary().net | money)" [change]="summary().netChange" icon="wallet" />
+        <app-stat-card label="Average savings rate" [value]="(summary().rate | number:'1.1-1') + '%'" [change]="summary().rateChange" icon="goal" />
+        <app-stat-card label="Budget accuracy" [value]="summary().accuracy === null ? 'No budgets' : (summary().accuracy! | number:'1.1-1') + '%'" [change]="null" icon="budget" />
+      </div>
+      <div class="card report-chart">
+        <div class="chart-header">
+          <div><h2>Income vs expenses</h2><p>Monthly performance · {{ rangeLabel() }}</p></div>
+          <div class="legend"><span><i class="inc"></i>Income</span><span><i class="exp"></i>Expenses</span></div>
+        </div>
+        <app-line-chart [labels]="series().labels" [income]="series().income" [expenses]="series().expenses" />
+      </div>
+    }
+
+    @if (tab() === 'overview') {
+      <div class="report-grid">
+        <div class="card bar-card">
+          <div class="section-title"><h2>Financial trend</h2></div>
+          <p class="chart-sub">Net cash flow per month (last 12 months)</p>
+          <app-bar-chart [values]="trend().net" [labels]="trend().labels" [titles]="trendTitles()" ariaLabel="Net cash flow for the last 12 months" />
+        </div>
+        <div class="card variance-card">
+          <div class="section-title"><h2>Budget variance</h2></div>
+          @for (r of variance().slice(0, 5); track r.budget.id) {
+            <div><span>{{ r.budget.category }}</span><strong [class.negative]="r.remaining < 0">{{ r.remaining | money:'sign' }}</strong></div>
+          } @empty {
+            <p class="muted-note">No budgets for {{ period.label() }}.</p>
+          }
+        </div>
+      </div>
+    }
+
+    @if (tab() === 'cashflow') {
+      <div class="card data-card">
+        <div class="table-card-head"><div><h2>Monthly breakdown</h2><p>Income, expenses and savings rate per month</p></div></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Net</th><th>Savings rate</th></tr></thead>
+            <tbody>
+              @for (r of cashRows(); track r.label) {
+                <tr>
+                  <td><strong class="strong">{{ r.label }}</strong></td>
+                  <td class="income">{{ r.income | money }}</td>
+                  <td>{{ r.expense | money }}</td>
+                  <td [class.income]="r.net >= 0" [class.neg]="r.net < 0">{{ r.net | money:'sign' }}</td>
+                  <td>{{ r.rate | number:'1.0-1' }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    @if (tab() === 'budgets') {
+      <div class="card data-card">
+        <div class="table-card-head"><div><h2>Budget variance — {{ period.label() }}</h2><p>Positive means you stayed under the limit</p></div></div>
+        @if (variance().length) {
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Category</th><th>Limit</th><th>Spent</th><th>Variance</th><th>Used</th></tr></thead>
+              <tbody>
+                @for (r of variance(); track r.budget.id) {
+                  <tr>
+                    <td><strong class="strong">{{ r.budget.category }}</strong></td>
+                    <td>{{ r.limit | money }}</td>
+                    <td>{{ r.spent | money }}</td>
+                    <td [class.income]="r.remaining >= 0" [class.neg]="r.remaining < 0">{{ r.remaining | money:'sign' }}</td>
+                    <td class="used-cell"><app-progress [value]="r.percent" [tone]="r.tone" [label]="r.budget.category + ' used'" /><span>{{ r.percent }}%</span></td>
+                  </tr>
+                }
+                <tr class="total-row">
+                  <td><strong class="strong">Total</strong></td>
+                  <td>{{ varianceTotals().limit | money }}</td>
+                  <td>{{ varianceTotals().spent | money }}</td>
+                  <td [class.income]="varianceTotals().limit - varianceTotals().spent >= 0" [class.neg]="varianceTotals().limit - varianceTotals().spent < 0">{{ varianceTotals().limit - varianceTotals().spent | money:'sign' }}</td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <app-empty-state icon="budget" title="No budgets for this month" text="Create budgets to see how your spending compares to your limits." />
+        }
+      </div>
+    }
+
+    @if (tab() === 'savings') {
+      <div class="stats-grid three">
+        <app-stat-card label="Total saved" [value]="(savings().saved | money)" [change]="null" icon="goal" />
+        <app-stat-card label="Savings target" [value]="(savings().target | money)" [change]="null" icon="budget" />
+        <app-stat-card label="Added this month" [value]="(savings().thisMonth | money)" [change]="null" icon="income" kind="success" />
+      </div>
+      <div class="card data-card">
+        <div class="table-card-head"><div><h2>Goal progress</h2><p>Savings and debt payoff</p></div></div>
+        @if (goals().length) {
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Goal</th><th>Type</th><th>Progress</th><th>Saved</th><th>Target</th><th>Due</th></tr></thead>
+              <tbody>
+                @for (g of goals(); track g.id) {
+                  <tr>
+                    <td><strong class="strong">{{ g.name }}</strong></td>
+                    <td><span class="category-tag">{{ g.kind === 'debt' ? 'Debt payoff' : 'Saving' }}</span></td>
+                    <td class="used-cell"><app-progress [value]="pct(g)" [label]="g.name + ' progress'" /><span>{{ pct(g) }}%</span></td>
+                    <td>{{ g.saved | money }}</td>
+                    <td>{{ g.target | money }}</td>
+                    <td>{{ g.targetDate }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <app-empty-state icon="goal" title="No goals yet" text="Create a goal to track your savings progress." />
+        }
+      </div>
+    }
+  }
+</div>

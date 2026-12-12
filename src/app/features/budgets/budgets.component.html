@@ -1,0 +1,70 @@
+<div class="page-content">
+  <div class="page-action-row budget-overview">
+    <div>
+      <span class="eyebrow">{{ monthShort().toUpperCase() }} BUDGET</span>
+      <strong>{{ summary().spent | money:'whole' }} <small>of {{ summary().limit | money:'whole' }}</small></strong>
+      <app-progress [value]="summary().percent" [tone]="summary().tone" label="Total budget used" />
+      <p>
+        @if (rows().length) {
+          {{ summary().remaining >= 0 ? (summary().remaining | money) + ' remaining' : (-summary().remaining | money) + ' over budget' }}
+          @if (period.isCurrent()) { · {{ daysLeft() }} days left }
+        } @else {
+          No budget set for this month yet.
+        }
+      </p>
+      @if (rows().length && summary().income > 0) {
+        <p class="sub">Planned limits cover {{ summary().limit | money:'whole' }} of {{ summary().income | money:'whole' }} income this month ({{ summary().unallocated >= 0 ? (summary().unallocated | money:'whole') + ' unallocated' : (-summary().unallocated | money:'whole') + ' more than income' }}).</p>
+      }
+      @if (summary().unbudgeted > 0) {
+        <p class="sub">{{ summary().unbudgeted | money }} was spent in categories without a budget.</p>
+      }
+    </div>
+    <div class="row-actions">
+      <app-month-picker />
+      <button type="button" class="button" (click)="form.set({ budget: null })"><app-icon name="plus" />Create budget</button>
+    </div>
+  </div>
+
+  <div class="section-heading-row">
+    <div><h2>Budget categories</h2><p>Track limits and stay on top of your monthly spending.</p></div>
+    @if (previousCount() > 0) {
+      <button type="button" class="filter-button" [disabled]="copying()" (click)="copyPrevious()"><app-icon name="copy" />{{ copying() ? 'Copying…' : 'Copy last month' }}</button>
+    }
+  </div>
+
+  @if (rows().length) {
+    <div class="budget-grid">
+      @for (r of rows(); track r.budget.id) {
+        <div class="card budget-card">
+          <div class="budget-card-top">
+            <span class="big-letter" [class]="r.tone">{{ r.budget.category | initials }}</span>
+            <app-row-menu [label]="'Actions for ' + r.budget.category" (edit)="form.set({ budget: r.budget })" (remove)="remove(r.budget)" />
+          </div>
+          <h3>{{ r.budget.category }}</h3>
+          <div class="budget-amount"><strong>{{ r.spent | money:'whole' }}</strong><span>of {{ r.limit | money:'whole' }}</span></div>
+          <app-progress [value]="r.percent" [tone]="r.tone" [label]="r.budget.category + ' budget used'" />
+          <div class="budget-status" [class]="r.tone">
+            <span>{{ r.percent }}% used</span>
+            <span>{{ r.remaining >= 0 ? (r.remaining | money:'whole') + ' left' : (-r.remaining | money:'whole') + ' over' }}</span>
+          </div>
+        </div>
+      }
+      <button type="button" class="add-card" (click)="form.set({ budget: null })">
+        <span><app-icon name="plus" /></span><strong>Add category</strong><small>Set a new spending limit</small>
+      </button>
+    </div>
+  } @else {
+    <div class="card">
+      <app-empty-state icon="budget" title="No budgets for {{ period.label() }}" text="Create category limits to see how your spending compares.">
+        <button type="button" class="button" (click)="form.set({ budget: null })"><app-icon name="plus" />Create budget</button>
+        @if (previousCount() > 0) {
+          <button type="button" class="button secondary" (click)="copyPrevious()"><app-icon name="copy" />Copy last month</button>
+        }
+      </app-empty-state>
+    </div>
+  }
+</div>
+
+@if (form(); as f) {
+  <app-budget-form [budget]="f.budget" [month]="period.month()" (closed)="form.set(null)" />
+}

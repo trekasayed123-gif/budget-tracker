@@ -1,0 +1,84 @@
+<div class="app-shell">
+  @if (menuOpen()) {
+    <button type="button" class="sidebar-scrim" (click)="closeMenu()" aria-label="Close navigation"></button>
+  }
+  <aside class="sidebar" [class.open]="menuOpen()" aria-label="Main navigation">
+    <div class="sidebar-top">
+      <app-logo />
+      <button type="button" class="icon-btn close-menu" (click)="closeMenu()" aria-label="Close navigation"><app-icon name="close" /></button>
+    </div>
+    <nav>
+      <p class="nav-label">WORKSPACE</p>
+      @for (item of workspace; track item.path) {
+        <a class="nav-item" [routerLink]="item.path" routerLinkActive="active" (click)="closeMenu()">
+          <app-icon [name]="item.icon" /><span>{{ item.label }}</span>
+        </a>
+      }
+      <p class="nav-label settings-label">PREFERENCES</p>
+      <a class="nav-item" routerLink="/settings" routerLinkActive="active" (click)="closeMenu()">
+        <app-icon name="settings" /><span>Settings</span>
+      </a>
+    </nav>
+    <div class="sidebar-profile">
+      <div class="avatar">
+        @if (profile.profile().photoURL) { <img [src]="profile.profile().photoURL" alt="" /> } @else { {{ profile.initials() }} }
+      </div>
+      <div><strong>{{ profile.fullName() }}</strong><span>{{ profile.email() }}</span></div>
+      <button type="button" class="bare-btn" (click)="logout()" aria-label="Sign out"><app-icon name="logout" [size]="17" /></button>
+    </div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="header">
+      <button type="button" class="icon-btn menu-btn" (click)="menuOpen.set(true)" aria-label="Open navigation"><app-icon name="menu" /></button>
+      <div class="page-heading"><h1>{{ heading() }}</h1><p>{{ subtitle() }}</p></div>
+      <div class="header-actions">
+        <label class="search">
+          <app-icon name="search" />
+          <input #q type="search" placeholder="Search transactions..." aria-label="Search transactions" appHotkey="k" (keydown.enter)="search(q)" />
+          <kbd>Ctrl K</kbd>
+        </label>
+        <div class="notice-wrap" (appClickOutside)="noticeOpen.set(false)">
+          <button type="button" class="icon-btn" aria-label="Notifications" aria-haspopup="true" [attr.aria-expanded]="noticeOpen()" (click)="noticeOpen.set(!noticeOpen())">
+            <app-icon name="bell" />
+            @if (notifications.items().length) { <span class="dot"></span> }
+          </button>
+          @if (noticeOpen()) {
+            <div class="popover" role="dialog" aria-label="Notifications">
+              <strong>Notifications</strong>
+              @for (n of notifications.items(); track n.id) {
+                <p class="note" [class]="n.tone">{{ n.message }}</p>
+              } @empty {
+                <p>You're all caught up. 🎉</p>
+              }
+              @if (notifications.items().length) {
+                <a routerLink="/budgets" class="popover-link" (click)="noticeOpen.set(false)">Review budgets</a>
+              }
+            </div>
+          }
+        </div>
+        <div class="user-wrap" (appClickOutside)="userMenuOpen.set(false)">
+          <button type="button" class="header-user" aria-haspopup="menu" [attr.aria-expanded]="userMenuOpen()" (click)="userMenuOpen.set(!userMenuOpen())">
+            <div class="avatar">
+              @if (profile.profile().photoURL) { <img [src]="profile.profile().photoURL" alt="" /> } @else { {{ profile.initials() }} }
+            </div>
+            <div><strong>{{ profile.fullName() }}</strong><span>Personal account</span></div>
+            <app-icon name="chevron" [size]="14" />
+          </button>
+          @if (userMenuOpen()) {
+            <div class="menu user-menu" role="menu">
+              <a role="menuitem" routerLink="/settings" (click)="userMenuOpen.set(false)"><app-icon name="settings" [size]="15" />Settings</a>
+              <button type="button" role="menuitem" class="danger" (click)="logout()"><app-icon name="logout" [size]="15" />Sign out</button>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+    @if (auth.demoMode) {
+      <div class="demo-banner" role="note">
+        Local demo mode — your data is stored in this browser. Paste your Firebase config in <code>src/environments/environment.ts</code> to connect.
+      </div>
+    }
+    <router-outlet />
+  </div>
+</div>

@@ -1,0 +1,108 @@
+<div class="page-content settings-page">
+  <div class="settings-nav" role="tablist" aria-label="Settings sections">
+    @for (t of tabs; track t.id) {
+      <button type="button" role="tab" [attr.aria-selected]="tab() === t.id" [class.active]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
+    }
+  </div>
+
+  <div class="settings-body">
+    @switch (tab()) {
+      @case ('profile') {
+        <form class="card settings-card" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+          <div class="settings-card-title"><h2>Profile information</h2><p>Update your personal details and profile photo.</p></div>
+          <div class="profile-photo">
+            <div class="avatar large">
+              @if (profileService.profile().photoURL) { <img [src]="profileService.profile().photoURL" alt="Your profile photo" /> } @else { {{ profileService.initials() }} }
+            </div>
+            <div>
+              <label class="button secondary file-btn">Change photo
+                <input type="file" accept="image/png,image/jpeg" (change)="onPhoto($event)" />
+              </label>
+              @if (profileService.profile().photoURL) { <button type="button" class="link-btn" (click)="removePhoto()">Remove</button> }
+              <p>JPG or PNG. Maximum 2MB.</p>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label>First name
+              <input formControlName="firstName" autocomplete="given-name" [attr.aria-invalid]="!!err('profile', 'firstName')" />
+              @if (err('profile', 'firstName'); as m) { <span class="field-error">{{ m }}</span> }
+            </label>
+            <label>Last name
+              <input formControlName="lastName" autocomplete="family-name" />
+            </label>
+            <label class="wide">Email address
+              <input [value]="profileService.email()" disabled aria-describedby="email-note" />
+              <span class="hint" id="email-note">Your email is linked to your sign-in and can't be changed here.</span>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button secondary" (click)="resetProfile()">Cancel</button>
+            <button type="submit" class="button" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
+          </div>
+        </form>
+      }
+      @case ('security') {
+        <form class="card settings-card" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+          <div class="settings-card-title"><h2>Account &amp; security</h2><p>Change the password you use to sign in.</p></div>
+          @if (!auth.user()?.hasPassword) {
+            <p class="muted-note pad">You signed in with Google, so there is no password to change here.</p>
+          } @else {
+            @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+            <div class="form-grid single">
+              <label>Current password
+                <input type="password" formControlName="current" autocomplete="current-password" [attr.aria-invalid]="!!err('password', 'current')" />
+                @if (err('password', 'current'); as m) { <span class="field-error">{{ m }}</span> }
+              </label>
+              <label>New password
+                <input type="password" formControlName="next" autocomplete="new-password" placeholder="At least 8 characters" [attr.aria-invalid]="!!err('password', 'next')" />
+                @if (err('password', 'next'); as m) { <span class="field-error">{{ m }}</span> }
+              </label>
+              <label>Confirm new password
+                <input type="password" formControlName="confirm" autocomplete="new-password" [attr.aria-invalid]="!!err('password', 'confirm') || passwordForm.hasError('mismatch')" />
+                @if (err('password', 'confirm'); as m) { <span class="field-error">{{ m }}</span> }
+                @else if (passwordForm.hasError('mismatch') && passwordForm.controls.confirm.touched) { <span class="field-error">The passwords don't match.</span> }
+              </label>
+            </div>
+            <div class="form-actions"><button type="submit" class="button" [disabled]="busy()">{{ busy() ? 'Updating…' : 'Update password' }}</button></div>
+          }
+        </form>
+      }
+      @case ('preferences') {
+        <form class="card settings-card" [formGroup]="prefsForm" (ngSubmit)="savePrefs()" novalidate>
+          <div class="settings-card-title"><h2>Preferences</h2><p>Currency, time zone and budget alerts.</p></div>
+          <div class="form-grid">
+            <label>Currency
+              <select formControlName="currency">
+                @for (c of currencies; track c.code) { <option [value]="c.code">{{ c.label }}</option> }
+              </select>
+            </label>
+            <label>Time zone
+              <select formControlName="timeZone">
+                @for (z of zones(); track z) { <option [value]="z">{{ z }}</option> }
+              </select>
+            </label>
+            <label class="wide">Budget warning threshold (%)
+              <input type="number" min="50" max="100" formControlName="alertThreshold" [attr.aria-invalid]="!!err('prefs', 'alertThreshold')" />
+              <span class="hint">A budget turns to “warning” once this share of its limit is spent.</span>
+              @if (err('prefs', 'alertThreshold'); as m) { <span class="field-error">{{ m }}</span> }
+            </label>
+          </div>
+          <div class="form-actions"><button type="submit" class="button" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save preferences' }}</button></div>
+        </form>
+      }
+      @case ('notifications') {
+        <div class="card settings-card">
+          <div class="settings-card-title"><h2>Notification preferences</h2><p>Choose how and when you want to be notified.</p></div>
+          @for (row of notificationRows; track row.key) {
+            <div class="setting-row">
+              <div><strong [id]="'n-' + row.key">{{ row.title }}</strong><span>{{ row.text }}</span></div>
+              <button type="button" role="switch" class="toggle" [class.on]="profileService.profile().notifications[row.key]"
+                [attr.aria-checked]="profileService.profile().notifications[row.key]" [attr.aria-labelledby]="'n-' + row.key" (click)="toggle(row.key)"><span></span></button>
+            </div>
+          }
+        </div>
+      }
+    }
+    <button type="button" class="logout-button" (click)="logout()"><app-icon name="logout" />Sign out of FinTrack</button>
+  </div>
+</div>

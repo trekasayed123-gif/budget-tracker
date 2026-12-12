@@ -1,0 +1,68 @@
+<div class="page-content">
+  <div class="toolbar">
+    <label class="filter-search">
+      <app-icon name="search" />
+      <input type="search" placeholder="Search records..." aria-label="Search records" [value]="search()" (input)="onSearch($event)" />
+    </label>
+    <app-month-picker />
+    <label class="filter-button select">
+      <app-icon name="filter" /><span class="sr-only">Category</span>
+      <select [value]="category()" (change)="onCategory($event)">
+        <option value="">All categories</option>
+        @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+      </select>
+    </label>
+    <label class="filter-button select">
+      <span class="sr-only">Type</span>
+      <select [value]="type()" (change)="onType($event)">
+        <option value="">All types</option>
+        <option value="income">Income</option>
+        <option value="expense">Expenses</option>
+      </select>
+    </label>
+    <button type="button" class="button" (click)="form.set({ tx: null })"><app-icon name="plus" />Add transaction</button>
+  </div>
+
+  <div class="stats-grid three">
+    <app-stat-card label="Total transactions" [value]="'' + stats().count" [change]="stats().countChange" icon="swap" />
+    <app-stat-card label="Money in" [value]="(stats().income | money)" [change]="stats().incomeChange" icon="income" kind="success" />
+    <app-stat-card label="Money out" [value]="(stats().expense | money)" [change]="stats().expenseChange" icon="expense" kind="danger" [invert]="true" />
+  </div>
+
+  <div class="card data-card">
+    <div class="table-card-head">
+      <div><h2>All transactions</h2><p>{{ stats().count }} transactions in {{ monthLabel() }}</p></div>
+      <button type="button" class="button secondary" (click)="exportCsv()" [disabled]="!filtered().length"><app-icon name="download" /> Export CSV</button>
+    </div>
+    @if (error()) {
+      <p class="form-error inset" role="alert">{{ error() }}</p>
+    }
+    @if (loading()) {
+      <p class="muted-note pad">Loading your transactions…</p>
+    } @else if (visible().length) {
+      <app-transactions-table [rows]="visible()" (edit)="form.set({ tx: $event })" (remove)="remove($event)" />
+      <div class="pagination">
+        <span>{{ range() }}</span>
+        <div>
+          <button type="button" [disabled]="current() === 0" (click)="page.set(current() - 1)">Previous</button>
+          @for (n of pageNumbers(); track n) {
+            <button type="button" [class.current]="n === current()" [attr.aria-current]="n === current() ? 'page' : null" (click)="page.set(n)">{{ n + 1 }}</button>
+          }
+          <button type="button" [disabled]="current() >= pages() - 1" (click)="page.set(current() + 1)">Next</button>
+        </div>
+      </div>
+    } @else if (hasFilters()) {
+      <app-empty-state icon="search" title="No matching transactions" text="Try a different search or clear your filters.">
+        <button type="button" class="button secondary" (click)="clearFilters()">Clear filters</button>
+      </app-empty-state>
+    } @else {
+      <app-empty-state icon="swap" title="No transactions in {{ monthLabel() }}" text="Record your first income or expense for this month.">
+        <button type="button" class="button" (click)="form.set({ tx: null })"><app-icon name="plus" />Add transaction</button>
+      </app-empty-state>
+    }
+  </div>
+</div>
+
+@if (form(); as f) {
+  <app-transaction-form [tx]="f.tx" (closed)="form.set(null)" />
+}

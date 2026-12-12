@@ -1,0 +1,82 @@
+<main class="auth-shell">
+  <section class="auth-story">
+    <app-logo />
+    <div>
+      <span class="eyebrow">YOUR FINANCES, REFINED</span>
+      <h1>Take control of<br />your money.</h1>
+      <p>Build better financial habits with one elegant view of your income, spending, budgets, and goals.</p>
+      <div class="auth-proof">
+        <div><strong>Budgets</strong><span>Limits per category</span></div>
+        <div><strong>Goals</strong><span>Save &amp; pay off debt</span></div>
+        <div><strong>Reports</strong><span>Clear monthly insight</span></div>
+      </div>
+    </div>
+    <footer>Private by design. Secure by default.</footer>
+  </section>
+
+  <section class="auth-form-wrap">
+    <form class="auth-form" [formGroup]="form()" (ngSubmit)="submit()" novalidate>
+      <div class="mobile-logo"><app-logo /></div>
+
+      @if (resetSent()) {
+        <div class="success-state" role="status">
+          <span><app-icon name="check" [size]="28" /></span>
+          <h2>Check your inbox</h2>
+          <p>We sent a password reset link to your email address.</p>
+          <a class="button" routerLink="/login">Back to sign in</a>
+        </div>
+      } @else {
+        <span class="eyebrow">{{ modeKey() === 'login' ? 'WELCOME BACK' : modeKey() === 'register' ? 'START YOUR JOURNEY' : 'ACCOUNT RECOVERY' }}</span>
+        <h2>{{ modeKey() === 'login' ? 'Sign in to FinTrack' : modeKey() === 'register' ? 'Create your account' : 'Reset your password' }}</h2>
+        <p>{{ modeKey() === 'login' ? 'Enter your details to access your financial dashboard.' : modeKey() === 'register' ? 'Everything you need to feel confident with money.' : "We'll send you a secure link to get back in." }}</p>
+
+        @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+
+        @if (modeKey() === 'register') {
+          <label>Full name
+            <input formControlName="name" placeholder="Alex Morgan" autocomplete="name" [attr.aria-invalid]="!!err('name')" />
+            @if (err('name'); as m) { <span class="field-error">{{ m }}</span> }
+          </label>
+        }
+        <label>Email address
+          <input type="email" formControlName="email" placeholder="alex@example.com" autocomplete="email" [attr.aria-invalid]="!!err('email')" />
+          @if (err('email'); as m) { <span class="field-error">{{ m }}</span> }
+        </label>
+        @if (modeKey() !== 'forgot') {
+          <label>Password
+            <div class="password">
+              <input [type]="showPassword() ? 'text' : 'password'" formControlName="password" placeholder="At least 8 characters"
+                [autocomplete]="modeKey() === 'login' ? 'current-password' : 'new-password'" [attr.aria-invalid]="!!err('password')" />
+              <button type="button" class="show-pw" (click)="showPassword.set(!showPassword())" [attr.aria-pressed]="showPassword()">{{ showPassword() ? 'Hide' : 'Show' }}</button>
+            </div>
+            @if (err('password'); as m) { <span class="field-error">{{ m }}</span> }
+          </label>
+        }
+        @if (modeKey() === 'login') {
+          <div class="auth-options">
+            <label class="check"><input type="checkbox" formControlName="remember" /><span>Remember me</span></label>
+            <a routerLink="/forgot-password">Forgot password?</a>
+          </div>
+        }
+
+        <button type="submit" class="button" [disabled]="busy()">
+          {{ busy() ? 'Please wait…' : modeKey() === 'login' ? 'Sign in' : modeKey() === 'register' ? 'Create account' : 'Send reset link' }}
+        </button>
+
+        @if (modeKey() !== 'forgot') {
+          <div class="or"><span>or continue with</span></div>
+          <button type="button" class="google-button" (click)="google()" [disabled]="busy()"><strong>G</strong>Continue with Google</button>
+        }
+
+        <div class="auth-switch">
+          @if (modeKey() === 'login') { New to FinTrack? <a routerLink="/register">Create an account</a> }
+          @else if (modeKey() === 'register') { Already have an account? <a routerLink="/login">Sign in</a> }
+          @else { <a routerLink="/login">Back to sign in</a> }
+        </div>
+        @if (demoMode) {
+          <p class="demo-note">Demo mode: accounts are stored in this browser until Firebase is connected.</p>
+        }
+      }
+    </form>
+  </section>
+</main>

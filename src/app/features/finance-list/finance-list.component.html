@@ -1,0 +1,66 @@
+<div class="page-content">
+  <div class="page-action-row">
+    <div>
+      <span class="eyebrow">{{ eyebrow() }}</span>
+      <strong>{{ total() | money }}</strong>
+      <p>{{ caption() }}</p>
+    </div>
+    <div class="row-actions">
+      <app-month-picker />
+      <button type="button" class="button" (click)="form.set({ tx: null })"><app-icon name="plus" />Add {{ noun() }}</button>
+    </div>
+  </div>
+
+  <div class="finance-grid">
+    <div class="card data-card">
+      <div class="table-card-head">
+        <div><h2>{{ isExpense() ? 'Expenses' : 'Income' }} history</h2><p>Recent {{ isExpense() ? 'expenses' : 'income' }} activity</p></div>
+        <label class="filter-button select">
+          <app-icon name="filter" /><span class="sr-only">Filter by category</span>
+          <select [value]="categoryFilter()" (change)="onFilter($event)">
+            <option value="">All {{ isExpense() ? 'categories' : 'sources' }}</option>
+            @for (c of options(); track c) { <option [value]="c">{{ c }}</option> }
+          </select>
+        </label>
+      </div>
+      @if (loading()) {
+        <p class="muted-note pad">Loading…</p>
+      } @else if (rows().length) {
+        <div class="record-list">
+          @for (t of rows(); track t.id) {
+            <div class="record">
+              <span class="record-icon">{{ t.description | initials }}</span>
+              <div>
+                <strong>{{ t.description }}</strong>
+                <span>{{ t.category }} · {{ t.date | friendlyDate }}@if (t.recurring) { · Recurring ({{ t.frequency }}) }</span>
+              </div>
+              <strong [class]="t.type">{{ (isExpense() ? -t.amount : t.amount) | money:'sign' }}</strong>
+              <app-row-menu [label]="'Actions for ' + t.description" (edit)="form.set({ tx: t })" (remove)="remove(t)" />
+            </div>
+          }
+        </div>
+      } @else {
+        <app-empty-state [icon]="isExpense() ? 'expense' : 'income'" [title]="'No ' + (isExpense() ? 'expenses' : 'income') + ' in ' + period.label()"
+          [text]="'Add your first ' + noun() + ' for this month.'">
+          <button type="button" class="button" (click)="form.set({ tx: null })"><app-icon name="plus" />Add {{ noun() }}</button>
+        </app-empty-state>
+      }
+    </div>
+
+    <div class="card category-panel">
+      <div class="section-title"><h2>{{ isExpense() ? 'By category' : 'Income sources' }}</h2></div>
+      @for (s of shares(); track s.label) {
+        <div class="category-progress">
+          <div><span>{{ s.label }}</span><strong>{{ s.value | money:'whole' }} · {{ s.percent | number:'1.0-0' }}%</strong></div>
+          <app-progress [value]="s.percent" [label]="s.label + ' share'" />
+        </div>
+      } @empty {
+        <p class="muted-note">Nothing to show for {{ period.label() }}.</p>
+      }
+    </div>
+  </div>
+</div>
+
+@if (form(); as f) {
+  <app-transaction-form [tx]="f.tx" [defaultType]="type()" [lockType]="true" (closed)="form.set(null)" />
+}

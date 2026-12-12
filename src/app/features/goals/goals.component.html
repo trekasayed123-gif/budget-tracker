@@ -1,0 +1,59 @@
+<div class="page-content">
+  <div class="page-action-row">
+    <div>
+      <span class="eyebrow">TOTAL SAVED</span>
+      <strong>{{ totals().saved | money }}</strong>
+      <p>
+        Across {{ totals().count }} goal{{ totals().count === 1 ? '' : 's' }} · {{ totals().active }} active
+        @if (totals().paid > 0) { · {{ totals().paid | money:'whole' }} of debt paid off }
+      </p>
+    </div>
+    <button type="button" class="button" (click)="form.set({ goal: null })"><app-icon name="plus" />New savings goal</button>
+  </div>
+
+  @if (loading()) {
+    <p class="muted-note">Loading your goals…</p>
+  } @else if (goals().length) {
+    <div class="goal-grid">
+      @for (g of goals(); track g.id) {
+        <app-goal-card [goal]="g" (add)="money.set(g)" (edit)="form.set({ goal: g })" (remove)="remove(g)" />
+      }
+      <button type="button" class="add-card" (click)="form.set({ goal: null })">
+        <span><app-icon name="plus" /></span><strong>Create a goal</strong><small>Start saving for something meaningful</small>
+      </button>
+    </div>
+
+    @if (insight(); as i) {
+      <div class="card savings-insight">
+        <div class="insight-icon"><app-icon name="goal" /></div>
+        <div>
+          <span>SAVINGS INSIGHT</span>
+          @if (i.ahead) {
+            <h3>You're ahead of your monthly target</h3>
+            <p>You've put aside {{ i.diff | money }} more than planned this month. Keep it up!</p>
+          } @else {
+            <h3>You're {{ -i.diff | money }} short of this month's plan</h3>
+            <p>To reach your target dates you should set aside about {{ i.needed | money }} each month; so far this month: {{ i.done | money }}.</p>
+          }
+        </div>
+        <button type="button" class="button secondary" (click)="showPlan.set(!showPlan())" [attr.aria-expanded]="showPlan()">{{ showPlan() ? 'Hide plan' : 'View plan' }}</button>
+        @if (showPlan()) {
+          <div class="plan-list">
+            @for (p of plan(); track p.goal.id) {
+              <div><span>{{ p.goal.name }}</span><span>{{ p.months }} month{{ p.months === 1 ? '' : 's' }} left</span><strong>{{ p.perMonth | money }} / month</strong></div>
+            }
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <div class="card">
+      <app-empty-state icon="goal" title="No goals yet" text="Saving for a vacation or paying off a debt? Create a goal and track your progress.">
+        <button type="button" class="button" (click)="form.set({ goal: null })"><app-icon name="plus" />New savings goal</button>
+      </app-empty-state>
+    </div>
+  }
+</div>
+
+@if (form(); as f) { <app-goal-form [goal]="f.goal" (closed)="form.set(null)" /> }
+@if (money(); as g) { <app-add-money-form [goal]="g" (closed)="money.set(null)" /> }

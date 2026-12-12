@@ -1,0 +1,94 @@
+<div class="page-content">
+  <div class="page-top">
+    <app-month-picker />
+  </div>
+
+  @if (!finance.hasData() && !txLoading()) {
+    <div class="card">
+      <app-empty-state icon="wallet" title="Welcome to FinTrack"
+        text="Add your first transaction to see your balance, charts and budgets come to life — or load sample data to explore.">
+        <button type="button" class="button" (click)="showForm.set(true)"><app-icon name="plus" />Add transaction</button>
+        <button type="button" class="button secondary" [disabled]="seeding()" (click)="loadSample()">{{ seeding() ? 'Loading…' : 'Load sample data' }}</button>
+      </app-empty-state>
+    </div>
+  } @else {
+    <div class="stats-grid">
+      <app-stat-card label="Total balance" [value]="(stats().balance | money)" [change]="stats().balanceChange" icon="wallet" />
+      <app-stat-card label="Monthly income" [value]="(stats().income | money)" [change]="stats().incomeChange" icon="income" kind="success" />
+      <app-stat-card label="Monthly expenses" [value]="(stats().expense | money)" [change]="stats().expenseChange" icon="expense" kind="danger" [invert]="true" />
+      <app-stat-card label="Total savings" [value]="(stats().saved | money)" [change]="stats().savedChange" icon="goal" />
+    </div>
+
+    <div class="dashboard-main">
+      <div class="card chart-card">
+        <div class="chart-header">
+          <div class="section-title"><h2>Cash flow</h2></div>
+          <div class="legend">
+            <span><i class="inc"></i>Income</span><span><i class="exp"></i>Expenses</span>
+            <label class="select-chip">
+              <span class="sr-only">Chart range</span>
+              <select (change)="setRange($event)" [value]="range()">
+                <option value="3">Last 3 months</option>
+                <option value="6">Last 6 months</option>
+                <option value="12">Last 12 months</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <app-line-chart [labels]="series().labels" [income]="series().income" [expenses]="series().expenses" />
+      </div>
+      <div class="card breakdown-card">
+        <div class="section-title"><h2>Expenses</h2><a routerLink="/reports">View report <app-icon name="chevron" [size]="13" /></a></div>
+        @if (categories().length) {
+          <app-donut-chart [segments]="categories()" [total]="stats().expense" />
+        } @else {
+          <app-empty-state icon="expense" title="No expenses this month" text="Your category breakdown will appear here." />
+        }
+      </div>
+    </div>
+
+    <div class="dashboard-bottom">
+      <div class="card transactions-card">
+        <div class="section-title"><h2>Recent transactions</h2><a routerLink="/transactions">View all <app-icon name="chevron" [size]="13" /></a></div>
+        @if (recent().length) {
+          <app-transactions-table [rows]="recent()" [editable]="false" />
+        } @else {
+          <app-empty-state icon="swap" title="No transactions yet" text="Add one from the Transactions page." />
+        }
+      </div>
+      <div class="side-stack">
+        <div class="card budget-mini">
+          <div class="section-title"><h2>Budget progress</h2><a routerLink="/budgets">View all <app-icon name="chevron" [size]="13" /></a></div>
+          @for (r of budgetRows(); track r.budget.id) {
+            <div class="mini-row">
+              <div><span>{{ r.budget.category }}</span><strong>{{ r.spent | money:'whole' }} <small>/ {{ r.limit | money:'whole' }}</small></strong></div>
+              <app-progress [value]="r.percent" [tone]="r.tone" [label]="r.budget.category + ' budget used'" />
+            </div>
+          } @empty {
+            <p class="muted-note">No budgets for {{ period.label() }}. <a routerLink="/budgets">Create one</a>.</p>
+          }
+        </div>
+        <div class="card summary-card">
+          <div class="section-title"><h2>{{ monthLabel() }} summary</h2></div>
+          <div class="summary-grid">
+            <div><span>Net cash flow</span><strong>{{ stats().net | money:'sign' }}</strong></div>
+            <div><span>Savings rate</span><strong>{{ stats().rate | number:'1.1-1' }}%</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card goals-preview">
+      <div class="section-title"><h2>Savings goals</h2><a routerLink="/goals">View all goals <app-icon name="chevron" [size]="13" /></a></div>
+      @if (goals().length) {
+        <div class="goal-preview-grid">
+          @for (g of goals(); track g.id) { <app-goal-card [goal]="g" [compact]="true" /> }
+        </div>
+      } @else {
+        <p class="muted-note">No goals yet. <a routerLink="/goals">Set your first goal</a>.</p>
+      }
+    </div>
+  }
+</div>
+
+@if (showForm()) { <app-transaction-form (closed)="showForm.set(false)" /> }
